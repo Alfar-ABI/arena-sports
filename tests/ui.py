@@ -86,6 +86,41 @@ def check_languages(page, origin, width):
         footer.screenshot(path=OUT / f'footer-{lang}-{width}.png')
 
 
+def check_reconnect(page):
+    path = '**/api/playback*'
+    dialog = page.locator('dialog')
+    status = dialog.get_by_role('status')
+    watch = page.locator('.actions button').first
+    for scenario, expected in [('transient', 2), ('denied', 1), ('close', 1)]:
+        calls = []
+
+        def respond(route):
+            calls.append(route.request.method)
+            if scenario == 'denied':
+                route.fulfill(status=403)
+            elif scenario == 'transient' and len(calls) > 1:
+                route.continue_()
+            else:
+                route.fulfill(status=503)
+
+        page.route(path, respond)
+        watch.click()
+        if scenario == 'denied':
+            expect(status).to_contain_text('Видео недоступно.')
+        else:
+            expect(status).to_have_text('Восстанавливаем эфир…')
+            if scenario == 'transient':
+                expect(status).to_contain_text('Демо')
+                page.wait_for_function('document.querySelector("video").currentTime > .2')
+        page.keyboard.press('Escape')
+        dialog.wait_for(state='detached')
+        if scenario == 'close':
+            page.wait_for_timeout(2500)
+        page.unroute(path)
+        print('playback', scenario, len(calls), flush=True)
+        assert calls == ['GET'] * expected
+
+
 def check(browser, origin, w, h):
     page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 700)
     page.set_default_timeout(12500)
@@ -144,9 +179,17 @@ def check(browser, origin, w, h):
         cover.evaluate('image => image.decode()')
         page.screenshot(path=OUT / f'offline-{w}.png')
         page.unroute('**/api/playback*')
-        page.route('**/api/playback*', lambda r: r.fulfill(status=503))
+        attempts = []
+
+        def unavailable(route):
+            attempts.append(route.request.method)
+            route.fulfill(status=503)
+
+        page.route('**/api/playback*', unavailable)
         page.get_by_text('Повторить').click()
+        page.get_by_text('Восстанавливаем эфир…').wait_for()
         page.get_by_text('Видео недоступно.',exact=False).wait_for()
+        assert attempts == ['GET', 'GET']
         expect(cover).to_be_visible()
         expect(video).to_be_hidden()
         assert 'http' not in dialog.inner_text()
@@ -162,6 +205,8 @@ def check(browser, origin, w, h):
         expect(dialog.get_by_role('button')).to_have_text('Закрыть')
         page.keyboard.press('Escape')
         dialog.wait_for(state='detached')
+    if w == 1440:
+        check_reconnect(page)
     page.goto(origin + '/kk')
     page.get_by_text('Басты бет').wait_for()
     assert page.locator('html').get_attribute('lang') == 'kk'

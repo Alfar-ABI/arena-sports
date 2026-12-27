@@ -4,6 +4,21 @@ import { readFileSync } from "node:fs";
 import { catalog, events, tabs } from "../src/data/demo.ts";
 import { resolveSource } from "../src/lib/playback.ts";
 import { playlist } from "../src/lib/manifest.ts";
+import { retryDelay } from "../src/lib/retry.ts";
+
+test("only one automatic retry on a transient failure and never during pause", () => {
+  const transient = ["network", "timeout", "server"];
+  const permanent = ["denied", "offline", "ended", "media", "unsupported"];
+  for (const reason of [...transient, ...permanent]) {
+    for (const used of [true, false]) {
+      for (const paused of [true, false]) {
+        const expected =
+          transient.includes(reason) && !used && !paused ? 2000 : null;
+        assert.equal(retryDelay(reason, used, paused), expected, reason);
+      }
+    }
+  }
+});
 test("source routing is explicit and never accepts ingest or unrecognised modes", () => {
   const id = "fr-sn",
     url = "https://example.org/sport.m3u8";
