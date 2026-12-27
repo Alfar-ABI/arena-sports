@@ -493,7 +493,7 @@ dialog button {
 .card:hover img {
   transform: scale(1.06);
 }
-dialog:has(video) {
+dialog:has(video:not([hidden])) {
   width: min(94vw, 940px);
 }
 video {

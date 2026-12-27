@@ -43,7 +43,7 @@ export default function WatchDialog({
       }}
     >
       {watch ? (
-        <Player id={item.id} t={t} title={title} />
+        <Player item={item} t={t} title={title} />
       ) : (
         <>
           <div className="screen">

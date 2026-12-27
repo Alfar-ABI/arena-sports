@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type Hls from "hls.js";
 import type { Labels } from "@/lib/i18n";
 import type { Source } from "@/lib/playback";
+import type { Broadcast } from "@/data/demo";
+import Artwork from "./Artwork";
 type Status =
   | "loading"
   | "buffer"
@@ -13,14 +15,15 @@ type Status =
   | "error"
   | "ended";
 export default function Player({
-  id,
+  item,
   t,
   title,
 }: {
-  id: string;
+  item: Broadcast;
   t: Labels;
   title: string;
 }) {
+  const { id } = item;
   const ref = useRef<HTMLVideoElement>(null);
   const [status, set] = useState<Status>("loading");
   const [attempt, retry] = useState(0);
@@ -114,10 +117,21 @@ export default function Player({
     status === "error" || status === "offline" || status === "ended";
   return (
     <>
-      <video ref={ref} aria-label={title} controls={!stopped} playsInline />
+      <video
+        ref={ref}
+        aria-label={title}
+        hidden={stopped}
+        controls={!stopped}
+        playsInline
+      />
+      {stopped && (
+        <div className="screen">
+          <Artwork item={item} priority />
+        </div>
+      )}
       <h2 id="event-title">{title}</h2>
       <p role="status">{t[status]}</p>
-      {stopped && (
+      {(status === "error" || status === "offline") && (
         <button onClick={() => retry((n) => n + 1)}>{t.retry}</button>
       )}
     </>
