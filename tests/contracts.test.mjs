@@ -5,6 +5,44 @@ import { catalog, events, tabs } from "../src/data/demo.ts";
 import { resolveSource } from "../src/lib/playback.ts";
 import { playlist } from "../src/lib/manifest.ts";
 import { retryDelay } from "../src/lib/retry.ts";
+import { demoWeek } from "../src/data/program.ts";
+import {
+  dayKey,
+  weekKeys,
+  slotsForDay,
+  startTime,
+} from "../src/lib/schedule.ts";
+
+test("Astana day boundaries, leap February and new year", () => {
+  assert.equal(dayKey(new Date("2026-01-01T18:59:59Z")), "2026-01-01");
+  assert.equal(dayKey(new Date("2026-01-01T19:00:00Z")), "2026-01-02");
+  assert.equal(weekKeys(new Date("2026-12-31T10:00Z"))[1], "2027-01-01");
+  assert.equal(weekKeys(new Date("2028-02-28T10:00Z"))[1], "2028-02-29");
+  assert.equal(weekKeys(new Date("2027-02-28T10:00Z"))[1], "2027-03-01");
+});
+
+test("demo has seven distinct events, ordered by start and slug", () => {
+  const now = new Date("2026-12-31T22:30Z");
+  const slots = demoWeek(now);
+  assert.equal(new Set(slots.map((s) => s.id)).size, 7);
+  assert.deepEqual(
+    slots.map((s) => dayKey(new Date(s.startsAt))),
+    weekKeys(now),
+  );
+  for (const s of slots) {
+    assert.equal(Date.parse(s.endsAt) - Date.parse(s.startsAt), 5400000);
+    for (const locale of ["ru", "kk"])
+      assert.equal(startTime(s, locale), "18:00");
+  }
+  assert.deepEqual(slotsForDay(slots, "2026-12-31"), []);
+  const early = { ...slots[0], id: "z", startsAt: "2027-01-01T12:30Z" };
+  const late = { ...slots[0], id: "a" };
+  assert.deepEqual(slotsForDay([...slots, late, early], "2027-01-01"), [
+    early,
+    late,
+    slots[0],
+  ]);
+});
 
 test("only one automatic retry on a transient failure and never during pause", () => {
   const transient = ["network", "timeout", "server"];
