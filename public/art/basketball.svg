@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 900">
+<defs>
+<radialGradient id="d" cx=".34" cy=".19" r=".8"><stop stop-color="white" stop-opacity=".4"/><stop offset=".4" stop-color="#121d3b" stop-opacity=".04"/><stop offset=".74" stop-color="#010918" stop-opacity=".42"/><stop offset=".95" stop-color="#000514" stop-opacity=".95"/><stop offset="1" stop-color="#618ec6" stop-opacity=".62"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#dffaff" stop-opacity=".8"/><stop offset="1" stop-color="#e4f1ff" stop-opacity="0"/></radialGradient>
+<pattern id="p" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" opacity=".19"/></pattern>
+<clipPath id="c"><circle r="300"/></clipPath>
+</defs>
+<g transform="translate(705 435)">
+<circle r="440" fill="url(#halo)"/>
+<g transform="rotate(-22)" fill="none" stroke="white" stroke-opacity=".30">
+<ellipse rx="720" ry="174" stroke-width="2"/><ellipse rx="720" ry="194"/><ellipse rx="718" ry="213" stroke-dasharray="12 18"/>
+<circle r="367" stroke-dasharray="3 14" stroke-width="9"/><circle r="395"/><path d="M-356 0a356 356 0 0 1 356 -356" stroke-width="5"/>
+</g>
+<g clip-path="url(#c)" transform="rotate(-16)"><circle r="300" fill="#071328"/><circle r="300" fill="#ff9d42"/><g fill="none" stroke="#431d18" stroke-width="13" transform="rotate(28)"><path d="M0 -300Q-185 0 0 300 M-300 0Q0 -107 300 0M-213 -213Q-30 -125 -170 249M181 -245Q-136 -10 170 249"/></g><circle r="300" fill="url(#p)"/><circle r="300" fill="url(#d)"/><circle r="299" fill="none" stroke="#d8fbff" stroke-opacity=".6" stroke-width="3"/></g>
+</g></svg>
