@@ -9,6 +9,7 @@ import urllib.request
 
 from PIL import Image, ImageChops
 from playwright.sync_api import expect, sync_playwright
+from stream_probe import probe
 
 OUT = Path('work/ui')
 OUT.mkdir(exist_ok=True, parents=True)
@@ -163,8 +164,9 @@ def check(browser, origin, w, h):
     if w == 1440:
         # No manifest requests from the closed dialog after a full refresh.
         count = len(manifests)
-        page.wait_for_timeout(3200)
-        assert len(manifests) == count
+        for wait in (3200, 3000):
+            page.wait_for_timeout(wait)
+            assert len(manifests) == count, 'Manifest requests continued after close'
     if w in (390, 1440):
         dialog = page.locator('dialog')
         video = dialog.locator('video')
@@ -221,6 +223,7 @@ def check(browser, origin, w, h):
 
 
 with server() as base, sync_playwright() as p:
+    probe(base)
     edge = p.chromium.launch(channel='msedge')
     for size in [(390, 844), (1440, 900), (320, 640)]:
         check(edge, base, *size)
