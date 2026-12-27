@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
+  // This repository maintains its own instructions. Keep dev runs read-only here.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async redirects() {
     return [{ source: "/", destination: "/ru", permanent: false }];
   },

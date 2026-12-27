@@ -92,14 +92,16 @@ def check_reconnect(page):
     dialog = page.locator('dialog')
     status = dialog.get_by_role('status')
     watch = page.locator('.actions button').first
-    for scenario, expected in [('transient', 2), ('denied', 1), ('close', 1)]:
+    for scenario, expected in [('transient', 2), ('denied', 1), ('close', 1), ('network', 2)]:
         calls = []
 
         def respond(route):
             calls.append(route.request.method)
             if scenario == 'denied':
                 route.fulfill(status=403)
-            elif scenario == 'transient' and len(calls) > 1:
+            elif scenario == 'network' and len(calls) == 1:
+                route.abort('internetdisconnected')
+            elif scenario in ('transient', 'network') and len(calls) > 1:
                 route.continue_()
             else:
                 route.fulfill(status=503)
@@ -110,7 +112,7 @@ def check_reconnect(page):
             expect(status).to_contain_text('Видео недоступно.')
         else:
             expect(status).to_have_text('Восстанавливаем эфир…')
-            if scenario == 'transient':
+            if scenario in ('transient', 'network'):
                 expect(status).to_contain_text('Демо')
                 page.wait_for_function('document.querySelector("video").currentTime > .2')
         page.keyboard.press('Escape')
@@ -171,7 +173,13 @@ def check(browser, origin, w, h):
         dialog = page.locator('dialog')
         video = dialog.locator('video')
         cover = dialog.locator('.screen img')
-        page.route('**/api/playback*', lambda r: r.fulfill(json={'mode':'offline'}))
+        offline_calls = []
+
+        def offline(route):
+            offline_calls.append(route.request.method)
+            route.fulfill(json={'mode': 'offline'})
+
+        page.route('**/api/playback*', offline)
         page.locator('.actions button').first.click()
         page.get_by_text('Эфир сейчас недоступен.').wait_for()
         expect(cover).to_be_visible()
@@ -180,6 +188,7 @@ def check(browser, origin, w, h):
         assert dialog.bounding_box()['width'] <= 560
         cover.evaluate('image => image.decode()')
         page.screenshot(path=OUT / f'offline-{w}.png')
+        assert offline_calls == ['GET']
         page.unroute('**/api/playback*')
         attempts = []
 
