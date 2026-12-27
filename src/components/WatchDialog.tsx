@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Broadcast } from "@/data/demo";
+import type { Broadcast } from "@/lib/catalog";
 import { labels, type Locale } from "@/lib/i18n";
 import Artwork from "./Artwork";
 import Player from "./Player";

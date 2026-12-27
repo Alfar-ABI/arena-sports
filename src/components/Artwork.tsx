@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Broadcast } from "@/data/demo";
+import type { Broadcast } from "@/lib/catalog";
 export default function Artwork({
   item,
   priority = false,
@@ -14,7 +14,7 @@ export default function Artwork({
         loading={priority ? "eager" : "lazy"}
         width={1280}
         height={900}
-        src={"/art/" + item.sport + ".svg"}
+        src={item.imageUrl}
         alt=""
       />
     </div>

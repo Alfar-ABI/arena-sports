@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type Hls from "hls.js";
 import type { Labels } from "@/lib/i18n";
 import type { Source } from "@/lib/playback";
-import type { Broadcast } from "@/data/demo";
+import type { Broadcast } from "@/lib/catalog";
 import { retryDelay, type StopReason } from "@/lib/retry";
 import Artwork from "./Artwork";
 type Status =

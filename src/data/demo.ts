@@ -1,23 +1,6 @@
 import { brand } from "../lib/brand.ts";
-import type { Locale } from "../lib/i18n.ts";
-export const tabs = [
-  "home",
-  "live",
-  "football",
-  "tennis",
-  "basketball",
-] as const;
-export type Tab = (typeof tabs)[number];
-type Sport = Exclude<Tab, "home" | "live">;
-export type Broadcast = {
-  id: string;
-  sport: Sport;
-  tone: string;
-  live: boolean;
-  progress?: number;
-  copy: Record<Locale, [string, string]>;
-};
-export const events: Broadcast[] = [
+import type { Broadcast, CatalogSnapshot } from "../lib/catalog.ts";
+const fixtures: Omit<Broadcast, "imageUrl">[] = [
   {
     id: "fr-sn",
     sport: "football",
@@ -190,16 +173,13 @@ const order = {
   resume: ["messi", "ryb", "hoop"],
   review: ["mbappe", "bub", "nba", "ryb", "messi", "hoop"],
 };
-export function catalog(tab: Tab) {
-  const items = events.filter(
-    (e) => tab === "home" || (tab === "live" ? e.live : e.sport === tab),
-  );
-  const slides = tab === "home" || tab === "live" ? items.slice(0, 4) : items;
-  const rails = (["now", "resume", "review"] as const)
-    .map((key) => ({
-      key,
-      items: order[key].flatMap((id) => items.filter((e) => e.id === id)),
-    }))
-    .filter((row) => row.items.length);
-  return { slides, rails };
-}
+
+export const events: Broadcast[] = fixtures.map((item) => ({
+  ...item,
+  imageUrl: "/art/" + item.sport + ".svg",
+}));
+export const demoCatalog: CatalogSnapshot = {
+  events,
+  featured: ["fr-sn", "ryb-gau", "cle-chi", "pt-ar"],
+  order,
+};

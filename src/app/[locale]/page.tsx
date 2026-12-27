@@ -1,3 +1,4 @@
+import { loadCatalog } from "@/server/catalog";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import Home from "@/components/Home";
@@ -7,7 +8,7 @@ export default async function Page({ params }: PageProps<"/[locale]">) {
   if (!isLocale(locale)) notFound();
   return (
     <>
-      <Home locale={locale} />
+      <Home locale={locale} snapshot={await loadCatalog(locale)} />
       <Credits locale={locale} />
     </>
   );

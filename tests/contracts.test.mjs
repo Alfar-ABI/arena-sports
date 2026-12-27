@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { catalog, events, tabs } from "../src/data/demo.ts";
+import { demoCatalog, events } from "../src/data/demo.ts";
+import { catalog, tabs } from "../src/lib/catalog.ts";
 import { resolveSource } from "../src/lib/playback.ts";
 import { playlist } from "../src/lib/manifest.ts";
 import { retryDelay } from "../src/lib/retry.ts";
@@ -113,9 +114,38 @@ test("localized catalog, local artwork and filtered rails", () => {
       assert.ok(e.copy[lang].every((s) => s.trim()));
   }
   for (const tab of tabs) {
-    const { slides, rails } = catalog(tab);
+    const { slides, rails } = catalog(tab, demoCatalog);
     assert.ok(slides.length && rails.length);
     for (const e of [...slides, ...rails.flatMap((r) => r.items)])
       assert.ok(tab === "home" || (tab === "live" ? e.live : e.sport === tab));
   }
+});
+
+test("catalog keeps editorial order, ignores missing ids and handles empty results", () => {
+  const { slides, rails } = catalog("home", demoCatalog);
+  assert.deepEqual(
+    slides.map((e) => e.id),
+    ["fr-sn", "ryb-gau", "cle-chi", "pt-ar"],
+  );
+  assert.deepEqual(
+    rails.map((r) => r.items.length),
+    [5, 3, 6],
+  );
+  for (const row of rails)
+    assert.deepEqual(
+      row.items.map((e) => e.id),
+      demoCatalog.order[row.key],
+    );
+  assert.deepEqual(catalog("home", { ...demoCatalog, events: [] }), {
+    slides: [],
+    rails: [],
+  });
+  const filtered = catalog("home", {
+    ...demoCatalog,
+    order: { ...demoCatalog.order, now: ["404", "fr-sn"] },
+  });
+  assert.deepEqual(
+    filtered.rails[0].items.map((e) => e.id),
+    ["fr-sn"],
+  );
 });

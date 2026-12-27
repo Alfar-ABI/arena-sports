@@ -2,16 +2,28 @@
 import { useState } from "react";
 import { brand } from "@/lib/brand";
 import { labels, type Locale } from "@/lib/i18n";
-import { catalog, tabs, type Broadcast, type Tab } from "@/data/demo";
+import {
+  catalog,
+  tabs,
+  type Broadcast,
+  type Tab,
+  type CatalogSnapshot,
+} from "@/lib/catalog";
 import { Hero, Rail } from "./Catalog";
 import WatchDialog from "./WatchDialog";
-export default function Home({ locale }: { locale: Locale }) {
+export default function Home({
+  locale,
+  snapshot,
+}: {
+  locale: Locale;
+  snapshot: CatalogSnapshot;
+}) {
   const [tab, setTab] = useState<Tab>("home");
   const [modal, setModal] = useState<{ item: Broadcast; play: boolean } | null>(
     null,
   );
   const [revision, reset] = useState(0);
-  const { slides, rails } = catalog(tab);
+  const { slides, rails } = catalog(tab, snapshot);
   function select(next: Tab) {
     setTab(next);
     reset((r) => r + 1);
