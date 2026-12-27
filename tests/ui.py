@@ -8,7 +8,7 @@ import time
 import urllib.request
 
 from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 OUT = Path('work/ui')
 OUT.mkdir(exist_ok=True, parents=True)
@@ -55,6 +55,37 @@ def compare(page, name):
         OUTLIERS.append(name)
 
 
+def check_languages(page, origin, width):
+    footer = page.locator('footer')
+    for lang, name, home, title, tabs in [
+        ('ru', 'Язык сайта', 'Главная', 'Франция — Сенегал', 1),
+        ('kk', 'Сайт тілі', 'Басты бет', 'Франция — Сенегал', 2),
+    ]:
+        footer.locator('summary').focus()
+        for _ in range(tabs):
+            page.keyboard.press('Tab')
+        link = footer.locator(f'a[hreflang="{lang}"]')
+        expect(link).to_be_focused()
+        assert link.evaluate('a => a.matches(":focus-visible")')
+        page.keyboard.press('Enter')
+        page.wait_for_url(origin + '/' + lang)
+        expect(page.locator('html')).to_have_attribute('lang', lang)
+        expect(page.locator('header nav')).to_contain_text(home)
+        expect(page.locator('h1')).to_have_text(title)
+        switch = footer.get_by_role('navigation', name=name)
+        expect(switch.get_by_role('link')).to_have_count(2)
+        expect(switch.locator('[aria-current]')).to_have_count(1)
+        expect(link).to_have_attribute('aria-current', 'page')
+        for code, label in [('ru', 'RU'), ('kk', 'ҚАЗ')]:
+            item = switch.get_by_role('link', name=label, exact=True)
+            expect(item).to_have_attribute('lang', code)
+            expect(item).to_have_attribute('hreflang', code)
+            expect(item).to_have_attribute('href', '/' + code)
+            assert item.bounding_box()['height'] >= 44
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        footer.screenshot(path=OUT / f'footer-{lang}-{width}.png')
+
+
 def check(browser, origin, w, h):
     page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 700)
     page.set_default_timeout(12500)
@@ -79,7 +110,7 @@ def check(browser, origin, w, h):
     page.locator('.dots button').nth(1).focus()
     page.keyboard.press('Enter')
     assert 'Рыбакина' in page.locator('h1').inner_text()
-    page.locator('nav button').nth(3).click()
+    page.locator('header nav button').nth(3).click()
     assert page.locator('section').first.locator('.card').count() == 2
     page.locator('.card').first.click()
     page.locator('dialog button').first.click()
@@ -112,6 +143,11 @@ def check(browser, origin, w, h):
     page.goto(origin + '/kk')
     page.get_by_text('Басты бет').wait_for()
     assert page.locator('html').get_attribute('lang') == 'kk'
+    check_languages(page, origin, w)
+    page.locator('.card').first.click()
+    page.locator('dialog[open]').wait_for()
+    page.keyboard.press('Escape')
+    page.locator('dialog').wait_for(state='detached')
     assert not errors, errors
     page.close()
     print(w, 'OK', flush=True)

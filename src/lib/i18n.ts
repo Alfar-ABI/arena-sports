@@ -3,6 +3,8 @@ export type Locale = (typeof locales)[number];
 export const isLocale = (s: string): s is Locale =>
   locales.some((l) => l === s);
 const ru = {
+  language: "Язык сайта",
+  shortName: "RU",
   home: "Главная",
   live: "Прямой эфир",
   football: "Футбол",
@@ -36,6 +38,8 @@ export type Labels = typeof ru;
 export const labels: Record<Locale, Labels> = {
   ru,
   kk: {
+    language: "Сайт тілі",
+    shortName: "ҚАЗ",
     home: "Басты бет",
     live: "Тікелей эфир",
     football: "Футбол",
